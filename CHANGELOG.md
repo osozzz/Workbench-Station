@@ -4,9 +4,13 @@ All notable changes to this workstation toolkit are documented here.
 
 ## Unreleased
 
+## 3.0.3 — 2026-12-11
+
+Tauri 2.13 and a dependency security fix. Nothing changes in how the app works.
+
 ### Added
 
-- `packaging/winget/`: the winget manifests for `Osoxyz.WorkbenchStation` 3.0.2, ready to submit, with how to validate and update them (#304).
+- `packaging/winget/`: the winget manifests for `Osoxyz.WorkbenchStation`, ready to submit, with how to validate and update them (#304).
 
 ### Changed
 
