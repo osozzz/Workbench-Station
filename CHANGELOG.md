@@ -8,6 +8,14 @@ All notable changes to this workstation toolkit are documented here.
 
 - `packaging/winget/`: the winget manifests for `Osoxyz.WorkbenchStation` 3.0.2, ready to submit, with how to validate and update them (#304).
 
+### Changed
+
+- Tauri 2.13 in the app and its Rust crates, with vite 8.4 and the other dependency updates from #309 and #310 (#311).
+
+### Security
+
+- `cookie` 0.18.4, a dependency of Tauri, fixes private cookie nonces that could repeat in forked processes (Dependabot alert #2). The app uses neither private cookies nor forked processes (#311).
+
 ## 3.0.2 — 2026-11-22
 
 ### Fixed
