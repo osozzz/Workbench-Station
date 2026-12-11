@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: Osoxyz.WorkbenchStation
-PackageVersion: 3.0.2
+PackageVersion: 3.0.3
 PackageLocale: en-US
 Publisher: Alejandro Osorno
 PublisherUrl: https://github.com/osozzz
@@ -23,6 +23,6 @@ Tags:
 - package-manager
 - updates
 - winget
-ReleaseNotesUrl: https://github.com/osozzz/Workbench-Station/releases/tag/v3.0.2
+ReleaseNotesUrl: https://github.com/osozzz/Workbench-Station/releases/tag/v3.0.3
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
