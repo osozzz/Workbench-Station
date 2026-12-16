@@ -260,10 +260,10 @@ else {
         }
 
         $evidence.Add((New-AuditEvidence -EvidenceId 'wsl.distribution-packages.normalized' -Type derived -Source 'normalized WSL distribution package update inspection' -Captured $null -Attributes @{
-            enabled                = $true
-            startsDistributions    = $true
-            packageMetadataRefresh = $false
-            mutationPerformed      = $false
+            enabled                  = $true
+            mayStartDistributions     = $true
+            packageMetadataRefresh    = $false
+            packageMutationPerformed  = $false
             supportedManagers      = @('apt')
             distributionCount      = $distributionPackageResults.Count
             distributions          = $distributionPackageResults.ToArray()
