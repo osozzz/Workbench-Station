@@ -4,6 +4,8 @@ param(
 
     [switch]$IncludeWingetInventory,
 
+    [switch]$IncludeWslDistributionPackages,
+
     [switch]$OfflineVersionIntelligence,
 
     [string]$LocalConfigurationPath,
@@ -267,6 +269,7 @@ $context = [pscustomobject][ordered]@{
     ObservedAt                   = $observedAt
     ToolVersion                  = $toolVersion
     IncludeWingetInventory       = [bool]$IncludeWingetInventory
+    IncludeWslDistributionPackages = [bool]$IncludeWslDistributionPackages
     VersionIntelligenceOffline    = [bool]$OfflineVersionIntelligence
     EnvironmentVariableNames     = $environmentVariableNames
     LocalConfigurationState      = $localConfiguration.state
