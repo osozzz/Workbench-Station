@@ -98,9 +98,9 @@ Describe 'WSL provider' {
         $normalized | Should -HaveCount 1
 
         $normalized[0].attributes.enabled | Should -BeTrue
-        $normalized[0].attributes.startsDistributions | Should -BeTrue
+        $normalized[0].attributes.mayStartDistributions | Should -BeTrue
         $normalized[0].attributes.packageMetadataRefresh | Should -BeFalse
-        $normalized[0].attributes.mutationPerformed | Should -BeFalse
+        $normalized[0].attributes.packageMutationPerformed | Should -BeFalse
         @($normalized[0].attributes.supportedManagers) | Should -Be @('apt')
 
         $ubuntu = @($normalized[0].attributes.distributions | Where-Object distribution -eq 'Ubuntu')
