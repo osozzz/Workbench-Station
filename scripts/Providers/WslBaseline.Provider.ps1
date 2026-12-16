@@ -134,25 +134,25 @@ else {
 
     if ($includeDistributionPackages) {
         $distributionPackageResults = New-Object System.Collections.Generic.List[object]
-        $packageQueryScript = @'
-export LC_ALL=C
-if command -v apt >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER__:apt\n'
-    apt list --upgradable 2>/dev/null
-elif command -v dnf >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:dnf\n'
-elif command -v yum >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:yum\n'
-elif command -v pacman >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:pacman\n'
-elif command -v apk >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:apk\n'
-elif command -v zypper >/dev/null 2>&1; then
-    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:zypper\n'
-else
-    printf '__WORKBENCH_PACKAGE_MANAGER__:none\n'
-fi
-'@
+        $packageQueryScript = @(
+            'export LC_ALL=C'
+            'if command -v apt >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER__:apt\\n'"
+            '    apt list --upgradable 2>/dev/null'
+            'elif command -v dnf >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:dnf\\n'"
+            'elif command -v yum >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:yum\\n'"
+            'elif command -v pacman >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:pacman\\n'"
+            'elif command -v apk >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:apk\\n'"
+            'elif command -v zypper >/dev/null 2>&1; then'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:zypper\\n'"
+            'else'
+            "    printf '__WORKBENCH_PACKAGE_MANAGER__:none\\n'"
+            'fi'
+        ) -join [char]10
 
         for ($distributionIndex = 0; $distributionIndex -lt $distributions.Count; $distributionIndex++) {
             $distribution = $distributions[$distributionIndex]
@@ -161,27 +161,27 @@ fi
 
             if ($normalizedDistributionName -in @('docker-desktop', 'docker-desktop-data')) {
                 $distributionPackageResults.Add([pscustomobject][ordered]@{
-                    distribution            = $distributionName
-                    preQueryState           = [string]$distribution.state
-                    mayStartDistribution    = $false
-                    packageManager          = $null
-                    status                  = 'skipped-system-distribution'
-                    packageCount            = 0
-                    packages                = @()
-                    metadataFreshness       = 'not-applicable'
-                    packageMetadataRefresh  = $false
+                    distribution           = $distributionName
+                    preQueryState          = [string]$distribution.state
+                    mayStartDistribution   = $false
+                    packageManager         = $null
+                    status                 = 'skipped-system-distribution'
+                    packageCount           = 0
+                    packages               = @()
+                    metadataFreshness      = 'not-applicable'
+                    packageMetadataRefresh = $false
                 })
                 continue
             }
 
             $queryResult = Invoke-WslCommand -Arguments @('--distribution', $distributionName, '--', 'sh', '-lc', $packageQueryScript) -TimeoutSeconds 60
             $queryEvidenceId = "wsl.distribution-packages.query.$distributionIndex"
-            $evidence.Add((New-AuditEvidence -EvidenceId $queryEvidenceId -Type command -Source "wsl --distribution <name> -- package update query (local metadata)" -ExitCode $queryResult.ExitCode -Captured $queryResult.Captured -Redacted:$queryResult.Redacted -Attributes @{
-                distribution         = $distributionName
-                status               = $queryResult.Status
-                truncated            = $queryResult.Truncated
-                timedOut             = $queryResult.TimedOut
-                mayStartDistribution = ([string]$distribution.state -ne 'Running')
+            $evidence.Add((New-AuditEvidence -EvidenceId $queryEvidenceId -Type command -Source 'wsl --distribution <name> -- package update query (local metadata)' -ExitCode $queryResult.ExitCode -Captured $queryResult.Captured -Redacted:$queryResult.Redacted -Attributes @{
+                distribution          = $distributionName
+                status                = $queryResult.Status
+                truncated             = $queryResult.Truncated
+                timedOut              = $queryResult.TimedOut
+                mayStartDistribution  = ([string]$distribution.state -ne 'Running')
                 packageMetadataRefresh = $false
             }))
 
@@ -192,113 +192,13 @@ fi
             if ($queryResult.Status -eq 'success') {
                 $lines = @(([string]$queryResult.Captured) -split '\r?\n')
                 foreach ($line in $lines) {
-                    if ($line -match '^__WORKBENCH_PACKAGE_MANAGER__:(?<manager>[A-Za-z0-9._-]+)
-    $sourceParameters = @{
-        Source               = 'github-releases:microsoft/WSL'
-        Uri                  = 'https://api.github.com/repos/microsoft/WSL/releases/latest'
-        CheckedAt            = $checkedAt
-        Offline              = $offline
-        MaximumResponseBytes = 262144
-    }
-    if ($null -ne $transport) { $sourceParameters['Transport'] = $transport }
-    $sourceResult = Invoke-AuditVersionSource @sourceParameters
-    $evidence.Add((New-AuditEvidence -EvidenceId 'wsl.version-intelligence.source' -Type api -Source 'github-releases:microsoft/WSL' -Captured $null -Attributes (Get-AuditVersionSourceEvidenceAttributes -SourceResult $sourceResult)))
-    $parsed = ConvertFrom-AuditVersionSourceJson -SourceResult $sourceResult
-
-    $intelligence = $null
-    $tag = if ($parsed.status -eq 'known' -and $null -ne $parsed.data.PSObject.Properties['tag_name']) { [string]$parsed.data.tag_name } else { '' }
-    if ($parsed.status -eq 'known' -and $tag -match '^v?(\d+(?:\.\d+){1,3})$') {
-        $latest = New-AuditVersionRecord -Raw $tag -Normalized $Matches[1] -Channel 'stable'
-        $intelligence = New-AuditVersionIntelligence -Status known -LatestStable $latest -LatestLts $null -LatestCurrent $null -Source $parsed.source -CheckedAt $parsed.checkedAt -Message 'Latest stable WSL release; wsl --update installs it.'
-    }
-    else {
-        $status = if ($parsed.status -eq 'known') { 'unknown' } else { $parsed.status }
-        $message = if ($parsed.status -eq 'known') { 'The latest WSL release tag was not a version.' } else { $parsed.message }
-        $intelligence = New-AuditVersionIntelligence -Status $status -LatestStable $null -LatestLts $null -LatestCurrent $null -Source $parsed.source -CheckedAt $parsed.checkedAt -Message $message
-    }
-
-    $components.Add([pscustomobject][ordered]@{
-        componentId         = 'wsl'
-        name                = 'Windows Subsystem for Linux'
-        state               = $state
-        installed           = $true
-        activeVersion       = $activeVersion
-        discoveredVersions  = @(if ($null -ne $activeVersion) { $activeVersion })
-        installations       = @()
-        commandResolutions  = @($versionResult.Resolutions)
-        versionIntelligence = $intelligence
-    })
-}
-
-$status = if ($components[0].state -eq 'missing') { 'unavailable' } else { Get-AuditProviderStatus -Warnings $warnings.ToArray() -Errors $errors.ToArray() -Partial:$hasPartial }
-
-return [pscustomobject][ordered]@{
-    providerId = 'wsl.baseline'
-    category   = 'host'
-    status     = $status
-    observedAt = $Context.ObservedAt
-    components = $components.ToArray()
-    warnings   = $warnings.ToArray()
-    errors     = $errors.ToArray()
-    evidence   = $evidence.ToArray()
-}
-) {
+                    if ($line -match '^__WORKBENCH_PACKAGE_MANAGER__:(?<manager>[A-Za-z0-9._-]+)$') {
                         $packageManager = $Matches['manager']
                         $packageStatus = $(if ($packageManager -eq 'none') { 'no-supported-manager' } else { 'known' })
                         continue
                     }
 
-                    if ($line -match '^__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:(?<manager>[A-Za-z0-9._-]+)
-    $sourceParameters = @{
-        Source               = 'github-releases:microsoft/WSL'
-        Uri                  = 'https://api.github.com/repos/microsoft/WSL/releases/latest'
-        CheckedAt            = $checkedAt
-        Offline              = $offline
-        MaximumResponseBytes = 262144
-    }
-    if ($null -ne $transport) { $sourceParameters['Transport'] = $transport }
-    $sourceResult = Invoke-AuditVersionSource @sourceParameters
-    $evidence.Add((New-AuditEvidence -EvidenceId 'wsl.version-intelligence.source' -Type api -Source 'github-releases:microsoft/WSL' -Captured $null -Attributes (Get-AuditVersionSourceEvidenceAttributes -SourceResult $sourceResult)))
-    $parsed = ConvertFrom-AuditVersionSourceJson -SourceResult $sourceResult
-
-    $intelligence = $null
-    $tag = if ($parsed.status -eq 'known' -and $null -ne $parsed.data.PSObject.Properties['tag_name']) { [string]$parsed.data.tag_name } else { '' }
-    if ($parsed.status -eq 'known' -and $tag -match '^v?(\d+(?:\.\d+){1,3})$') {
-        $latest = New-AuditVersionRecord -Raw $tag -Normalized $Matches[1] -Channel 'stable'
-        $intelligence = New-AuditVersionIntelligence -Status known -LatestStable $latest -LatestLts $null -LatestCurrent $null -Source $parsed.source -CheckedAt $parsed.checkedAt -Message 'Latest stable WSL release; wsl --update installs it.'
-    }
-    else {
-        $status = if ($parsed.status -eq 'known') { 'unknown' } else { $parsed.status }
-        $message = if ($parsed.status -eq 'known') { 'The latest WSL release tag was not a version.' } else { $parsed.message }
-        $intelligence = New-AuditVersionIntelligence -Status $status -LatestStable $null -LatestLts $null -LatestCurrent $null -Source $parsed.source -CheckedAt $parsed.checkedAt -Message $message
-    }
-
-    $components.Add([pscustomobject][ordered]@{
-        componentId         = 'wsl'
-        name                = 'Windows Subsystem for Linux'
-        state               = $state
-        installed           = $true
-        activeVersion       = $activeVersion
-        discoveredVersions  = @(if ($null -ne $activeVersion) { $activeVersion })
-        installations       = @()
-        commandResolutions  = @($versionResult.Resolutions)
-        versionIntelligence = $intelligence
-    })
-}
-
-$status = if ($components[0].state -eq 'missing') { 'unavailable' } else { Get-AuditProviderStatus -Warnings $warnings.ToArray() -Errors $errors.ToArray() -Partial:$hasPartial }
-
-return [pscustomobject][ordered]@{
-    providerId = 'wsl.baseline'
-    category   = 'host'
-    status     = $status
-    observedAt = $Context.ObservedAt
-    components = $components.ToArray()
-    warnings   = $warnings.ToArray()
-    errors     = $errors.ToArray()
-    evidence   = $evidence.ToArray()
-}
-) {
+                    if ($line -match '^__WORKBENCH_PACKAGE_MANAGER_UNSUPPORTED__:(?<manager>[A-Za-z0-9._-]+)$') {
                         $packageManager = $Matches['manager']
                         $packageStatus = 'unsupported-manager'
                         continue
@@ -347,15 +247,15 @@ return [pscustomobject][ordered]@{
             }
 
             $distributionPackageResults.Add([pscustomobject][ordered]@{
-                distribution            = $distributionName
-                preQueryState           = [string]$distribution.state
-                mayStartDistribution    = ([string]$distribution.state -ne 'Running')
-                packageManager          = $packageManager
-                status                  = $packageStatus
-                packageCount            = $packages.Count
-                packages                = $packages.ToArray()
-                metadataFreshness       = $(if ($packageManager -eq 'apt') { 'local-package-index' } else { 'unknown' })
-                packageMetadataRefresh  = $false
+                distribution           = $distributionName
+                preQueryState          = [string]$distribution.state
+                mayStartDistribution   = ([string]$distribution.state -ne 'Running')
+                packageManager         = $packageManager
+                status                 = $packageStatus
+                packageCount           = $packages.Count
+                packages               = $packages.ToArray()
+                metadataFreshness      = $(if ($packageManager -eq 'apt') { 'local-package-index' } else { 'unknown' })
+                packageMetadataRefresh = $false
             })
         }
 
