@@ -45,6 +45,14 @@ For a faster run without network access, use:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Audit-Workstation.ps1 -OfflineVersionIntelligence
 ```
 
+WSL distribution package updates are **not** inspected by default because running a command inside a stopped distribution starts it. To opt in explicitly:
+
+```powershell
+.\Run-Audit.cmd -IncludeWslDistributionPackages
+```
+
+The opt-in currently reads APT's existing local package index with `apt list --upgradable`. It does not run `apt update`, install packages, or refresh repository metadata. If a distribution uses another package manager, the report records that the manager is unsupported instead of running a potentially stateful refresh. Docker Desktop's internal WSL distributions are skipped.
+
 ## 4. Evaluate the report against the policy
 
 ```powershell
