@@ -4,6 +4,11 @@ All notable changes to this workstation toolkit are documented here.
 
 ## Unreleased
 
+### Added
+
+- Optional WSL distribution package update inspection with `-IncludeWslDistributionPackages`. It may start stopped distributions, reads APT's existing local package index only, never refreshes package metadata, and leaves unsupported package managers untouched (#194).
+
+
 ## 3.0.3 — 2026-12-11
 
 Tauri 2.13 and a dependency security fix. Nothing changes in how the app works.
